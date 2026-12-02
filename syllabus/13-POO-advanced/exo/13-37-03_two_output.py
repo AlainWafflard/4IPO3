@@ -5,86 +5,62 @@ import time
 
 
 class TextOutput:
-    """ Manages the textual output """
+    """ Gère l'affichage textuel. Ne garde aucun Point : les points lui sont fournis à chaque show() """
 
-    def __init__(self):
-        self.__point_l = []  # liste des points à afficher
-
-    def __str__(self):
+    def show(self, points):
         """
         on imprime les points en mode texte
         """
-        out = ""
-        for point in self.__point_l:
-            out += f"Point({point.x},{point.y}) ; distance à l'origine = {point.distance:5.2f}\n"
-        return out
-
-    def append(self, point):
-        self.__point_l.append(point)
+        for point in points:
+            print(f"Point({point.x},{point.y}) ; distance à l'origine = {point.distance:5.2f}")
+        print()
 
 
 class GraphicalOutput:
-    """ Manages the graphical output """
+    """ Gère l'affichage graphique. Ne garde aucun Point : les points lui sont fournis à chaque show() """
 
     __COLORS = ['red', 'green', 'blue', 'yellow', 'orange', 'black', 'white', 'magenta', 'cyan']
+    __SCALE = 10    # 1 unité de coordonnée = 10 pixels
+    __SIZE = 10     # le point est représenté par un carré de 10 pixels de côté
 
     def __init__(self):
-        # dictionnaire : point object => shape object
-        self.__point_d = {}
-
         # Création du widget principal
-        self.win = tkinter.Tk()
-        self.win.title("POINT - graphical output")
+        self.__win = tkinter.Tk()
+        self.__win.title("POINT - graphical output")
 
         # création des widgets encastrés
-        self.canvas = tkinter.Canvas(self.win, bg='dark grey', height=400, width=400)
-        self.canvas.pack(side=tkinter.LEFT)
-        # tkinter.Button(self.win, text='Quitter', command=self.win.destroy).pack(side=tkinter.BOTTOM)
+        self.__canvas = tkinter.Canvas(self.__win, bg='dark grey', height=400, width=400)
+        self.__canvas.pack(side=tkinter.LEFT)
 
-    def __str__(self):
+    def show(self, points):
         """
         on imprime les points en mode graphique (tkinter/canvas)
-        on place le shape du point à sa (nouvelle) place,
-        le point est représenté par un carré de 10 pixels de côté
+        on efface le canvas et on redessine chaque point à sa (nouvelle) place
+        la couleur dépend de la position du point dans la liste reçue
         """
-        for point, shape in self.__point_d.items():
-            # sh = self.__point_d[point]
-            x1 = point.x * 30
-            y1 = point.y * 30
-            # print(x1, y1)
-            self.canvas.coords(shape, x1, y1, x1 + 10, y1 + 10)
-        self.win.update_idletasks()
-        self.win.update()
+        self.__canvas.delete("all")
+        for i, point in enumerate(points):
+            x1 = point.x * self.__SCALE
+            y1 = point.y * self.__SCALE
+            color = self.__COLORS[i % len(self.__COLORS)]
+            self.__canvas.create_rectangle(x1, y1, x1 + self.__SIZE, y1 + self.__SIZE,
+                                           width=2, fill=color)
+        self.__win.update_idletasks()
+        self.__win.update()
         time.sleep(1)
-        return ""
-
-    def append(self, point):
-        # si c'est un nouveau point, alors on l'ajoute dans le dictionnaire
-        # if point not in self.__point_d.keys():
-        fill = random.sample(self.__COLORS, 1)[0]
-        self.__point_d[point] = self.canvas.create_rectangle(0, 0, 0, 0, width=2, fill=fill)
 
 
 class Point:
     """ classe Point : Un point est représenté par son abscisse et son ordonnée """
 
-    def __init__(self, output, x=0, y=0 ):
+    def __init__(self, x=0, y=0):
         """
         Constructeur : coordonnées (0, 0) par défaut
-        l'object point est envoyé à l'objet output qui est textuel ou  graphique
+        la classe Point ne s'occupe pas de l'affichage, qui est confié à un objet Output
         """
         self.__x = x
         self.__y = y
-        self.__output = output
         self.__distance = -1    # la distance sera calculée "on the fly"
-        self.__output.append(self)
-
-    def __str__(self):
-        """
-        pas de méthode ___str__ car la classe Point
-        ne s'occupe pas de l'affichage, qui est confié à un autre objet
-        """
-        pass
 
     @property
     def x(self):
@@ -100,8 +76,8 @@ class Point:
         Méthode "distance" : calcule et renvoie la distance du point avec l’origine (0, 0)
         La distance est calculée seulement quand on en a besoin, et alors une seule fois.
         """
-        if self.__distance < 0  :
-            self.__distance = math.sqrt( self.__x**2 + self.__y**2 )
+        if self.__distance < 0:
+            self.__distance = math.sqrt(self.__x**2 + self.__y**2)
         return self.__distance
 
     def forward(self):
@@ -125,13 +101,13 @@ if __name__ == '__main__':
     # on crée les points (random)
     point_l = []
     for i in range(5):
-        point_l.append(Point(output, random.randint(0,10), random.randint(0,10)))
+        point_l.append(Point(random.randint(0, 10), random.randint(0, 10)))
 
     # on affiche les points
-    print(output)
+    output.show(point_l)
 
     # on fait bouger les points et on réaffiche
     for i in range(10):
-        for p in point_l: p.forward()
-        print(output)
-
+        for p in point_l:
+            p.forward()
+        output.show(point_l)

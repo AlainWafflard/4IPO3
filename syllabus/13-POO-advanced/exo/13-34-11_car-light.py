@@ -25,10 +25,6 @@ class Car:
     def name(self):                 # «get»
         return self.__name
 
-    @property
-    def state(self):                # «get»
-        return self.__state
-
     def start(self):
         self.__state = "running on the road"
 
@@ -45,25 +41,17 @@ class Light:
     def __str__(self):
         return f"Light: {self.__color.name}, follow {self.__car.name}"
 
-    @property
-    def color(self):                # «get»
-        return self.__color
-
-    @color.setter
-    def color(self, value):         # «set»
-        if not isinstance(value, Color):
-            raise TypeError(f"Color attendu, reçu : {value!r}")
-        self.__color = value
-
     def change(self):
+        # seul le feu modifie sa couleur : pas d'accesseur public
         # passer à la couleur suivante dans l'ordre de Color
         colors = list(Color)
-        self.color = colors[(colors.index(self.__color) + 1) % len(colors)]
+        self.__color = colors[(colors.index(self.__color) + 1) % len(colors)]
         # commander la voiture ; au jaune, elle continue de rouler
-        if self.__color is Color.GREEN:
-            self.__car.start()
-        elif self.__color is Color.RED:
-            self.__car.stop()
+        match self.__color:
+            case Color.GREEN:
+                self.__car.start()
+            case Color.RED:
+                self.__car.stop()
 
 
 if __name__ == "__main__":

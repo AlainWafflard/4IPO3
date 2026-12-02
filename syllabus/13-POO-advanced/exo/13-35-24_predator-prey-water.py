@@ -1,181 +1,175 @@
+# Lac, proie et prédateur
+# Priorités : capturé > fuir / poursuivre > boire > marcher vers le lac
+# Attributs privés ; seuls les accesseurs utiles sont conservés
 import time
 
 
 class Water:
-	def __init__(self, pos):
-		self.__position = pos
+    __reach_distance = 0  # un animal a rejoint le lac quand il est exactement dessus (pas limité)
 
-	@property
-	def position(self):
-		return self.__position
+    def __init__(self, pos):
+        self.__position = pos
+
+    def __eq__(self, other):
+        # "égal" signifie : l'animal a rejoint le lac.
+        # Water ne connaît aucune autre classe : il suppose seulement que
+        # other possède une position (duck typing).
+        # Quand Predator.__eq__ ou l'absence de Prey.__eq__ ne répondent pas,
+        # Python essaie Water.__eq__ en sens inverse (opérandes réfléchis).
+        if not hasattr(other, "position"):
+            return NotImplemented
+        return abs(self.__position - other.position) <= self.__reach_distance
+
+    @property
+    def position(self):
+        return self.__position
 
 
 class Predator:
-	__name = "predator"
-	__speed = 2
-	__water_distance = 50  # distance en dessous de laquelle le prédateur voit l'eau
-	__proximity_distance = 20  # distance en dessous de laquelle le prédateur sent la proie
+    __name = "predator"
+    __speed = 2  # vitesse de marche "normale"
+    __run_speed = 6  # vitesse quand il poursuit sa proie
+    __proximity_distance = 50  # distance en dessous de laquelle le prédateur voit la proie
+    __catch_distance = 1  # distance en dessous de laquelle il a rejoint la proie
 
-	def __init__(self, pos):
-		self.position = pos
-		self.prey = None
-		self.water = None
+    def __init__(self, pos):
+        self.__position = pos
+        self.__state = "starting"
+        self.prey = None
+        self.water = None
 
-	@property
-	def position(self):
-		return self.__position
+    def __str__(self):
+        return f"{self.__name} : {self.__position} - {self.__state}"
 
-	@position.setter
-	def position(self, v ):
-		self.__position = v
+    def __eq__(self, other):
+        # "égal" signifie : le prédateur a rejoint la proie.
+        # Pour un Water, on laisse Water.__eq__ répondre.
+        if not isinstance(other, Prey):
+            return NotImplemented
+        return abs(self.__position - other.position) <= self.__catch_distance
 
-	@property
-	def prey(self):
-		return self.__prey
+    @property
+    def position(self):
+        return self.__position
 
-	@prey.setter
-	def prey(self, v):
-		self.__prey = v
+    @property
+    def prey(self):
+        return self.__prey
 
-	@property
-	def water(self):
-		return self.__water
+    @prey.setter
+    def prey(self, v):
+        self.__prey = v
 
-	@water.setter
-	def water(self, v):
-		self.__water = v
+    @property
+    def water(self):
+        return self.__water
 
-	def go(self):
-		# différents aspects de la vie du prédateur
-		if abs(self.position - self.prey.position) < 1:
-			# la proie est capturée
-			self.prey_caught = True
-			print(self.__name + " : prey caught ", end="")
-		elif abs(self.position - self.prey.position) <= self.__proximity_distance:
-			# le prédateur voit sa proie
-			# quand celui-ci est à moins de 50m
-			# la prédateur se met à accélérer
-			if self.position > self.prey.position:
-				self.position -= 3*self.__speed
-			else:
-				self.position += 3*self.__speed
-			print(self.__name + " : miam ", end="")
-		elif abs(self.position - self.water.position) <= 2:
-			# la bête boit de l'eau
-			self.position = self.water.position
-			print(self.__name + " : glooh glooh", end="")
-		elif abs(self.position - self.water.position) <= self.__water_distance:
-			# le prédateur voit l'eau et s'en approche
-			if self.position > self.water.position:
-				self.position -= 2*self.__speed
-			else:
-				self.position += 2*self.__speed
-			print(self.__name + " : wanna drink ", end="")
-		else:
-			# le prédateur avance simplement
-			self.position += self.__speed
-			print(self.__name + " : quiet ", end="")
-		print(self.position)
+    @water.setter
+    def water(self, v):
+        self.__water = v
 
-	def prey_caught(self):
-		# retourne true si la proie et le prédateur sont très proches
-		if abs(self.position - self.prey.position) <= 1:
-			print("predator caught prey at position {}".format(self.position))
-			return True
-		else:
-			return False
+    def __move_towards(self, target, step):
+        # avance vers target sans jamais la dépasser
+        gap = target - self.__position
+        step = min(step, abs(gap))
+        self.__position += step if gap > 0 else -step
+
+    def go(self):
+        if self == self.prey:
+            self.__state = "prey caught"
+        elif abs(self.prey.position - self.__position) < self.__proximity_distance:
+            # le prédateur voit sa proie : il court vers elle
+            self.__move_towards(self.prey.position, self.__run_speed)
+            self.__state = "chasing the prey"
+        elif self == self.water:
+            self.__state = "drinking"
+        else:
+            # le prédateur marche vers le lac
+            self.__move_towards(self.water.position, self.__speed)
+            self.__state = "walking to the lake"
+
+    def prey_caught(self):
+        return self == self.prey
 
 
 class Prey:
-	__name = "prey"
-	__speed = 1  # vitesse de marche "normale"
-	__proximity_distance = 20  # distance en dessous de laquelle la proie sent le prédateur
-	__water_distance = 50  # distance en dessous de laquelle le proie voit l'eau
+    __name = "prey"
+    __speed = 1  # vitesse de marche "normale"
+    __flee_speed = 4  # vitesse quand elle fuit le prédateur
+    __proximity_distance = 25  # distance en dessous de laquelle la proie voit le prédateur
 
-	def __init__(self, pos):
-		self.position = pos
-		self.predator = None
-		self.water = None
+    def __init__(self, pos):
+        self.__position = pos
+        self.__state = "starting"
+        self.predator = None
+        self.water = None
 
-	@property
-	def position(self):
-		return self.__position
+    def __str__(self):
+        return f"{self.__name} : {self.__position} - {self.__state}"
 
-	@position.setter
-	def position(self, v):
-		self.__position = v
+    @property
+    def position(self):
+        return self.__position
 
-	@property
-	def predator(self):
-		return self.__predator
+    @property
+    def predator(self):
+        return self.__predator
 
-	@predator.setter
-	def predator(self, v):
-		self.__predator = v
+    @predator.setter
+    def predator(self, v):
+        self.__predator = v
 
-	@property
-	def water(self):
-		return self.__water
+    @property
+    def water(self):
+        return self.__water
 
-	@water.setter
-	def water(self, v):
-		self.__water = v
+    @water.setter
+    def water(self, v):
+        self.__water = v
 
-	def go(self):
-		# différents aspects de la vie de la proie
-		if abs(self.position - self.__predator.position) < 1:
-			# la proie est capturée
-			print(self.__name + " : I'm proud to be eaten by my predator ", end="")
-		elif abs(self.position - self.__predator.position) <= self.__proximity_distance:
-			# la proie voit son prédateur
-			# quand celui-ci est à moins de 20m
-			# la proie se met alors à fuir
-			if self.position > self.__predator.position:
-				self.__position += 4*self.__speed
-			else:
-				self.__position -= 4*self.__speed
-			print(self.__name + " : escaping ", end="")
-		elif abs(self.position - self.water.position) <= 2:
-			# la bête boit de l'eau
-			self.position = self.water.position
-			print(self.__name + " : glooh glooh ", end="")
-		elif abs(self.position - self.water.position) <= self.__water_distance:
-			# la proie voit l'eau et s'en approche
-			if self.position > self.water.position:
-				self.__position -= 2*self.__speed
-			else:
-				self.__position += 2*self.__speed
-			print(self.__name + " : wanna drink ", end="")
-		else:
-			# la proie avance simplement
-			self.__position += 1
-			print(self.__name + " : quiet ", end="")
-		print(self.position)
+    def __move_towards(self, target, step):
+        # avance vers target sans jamais la dépasser
+        gap = target - self.__position
+        step = min(step, abs(gap))
+        self.__position += step if gap > 0 else -step
 
-	def prey_caught(self):
-		return False
+    def go(self):
+        # écart signé : positif si la proie est devant le prédateur
+        gap = self.__position - self.predator.position
+        if self == self.predator:
+            # (Python essaie Prey.__eq__, absent, puis Predator.__eq__ en sens inverse)
+            self.__state = "I'm proud to be eaten by my predator"
+        elif abs(gap) < self.__proximity_distance:
+            # la proie voit le prédateur : elle fuit, même si elle avait soif
+            self.__position += self.__flee_speed if gap > 0 else -self.__flee_speed
+            self.__state = "fleeing"
+        elif self == self.water:
+            self.__state = "drinking"
+        else:
+            # la proie marche vers le lac
+            self.__move_towards(self.water.position, self.__speed)
+            self.__state = "walking to the lake"
+
+    def prey_caught(self):
+        return self == self.predator
 
 
-# MAIN
-lion = Predator(50)
-buffle = Prey(20)
-lac = Water(80)
-lion.prey = buffle
-lion.water = lac
-buffle.predator = lion
-buffle.water = lac
+if __name__ == "__main__":
+    lion = Predator(0)  # position 0
+    buffle = Prey(100)  # position 100
+    lac = Water(150)  # position 150
+    lion.prey = buffle
+    lion.water = lac
+    buffle.predator = lion
+    buffle.water = lac
 
-animal_l = [lion, buffle]
-while True:
-	time.sleep(0.5)
-	for animal in animal_l:
-		animal.go()
+    animal_l = [lion, buffle]
+    while True:
+        time.sleep(0.5)
+        for animal in animal_l:
+            animal.go()
+            print(animal)
 
-	prey_caught = False
-	for animal in animal_l:
-		if animal.prey_caught():
-			prey_caught = True
-			break
-	if prey_caught: break
-
-print("Bon appétit !")
+        if any(animal.prey_caught() for animal in animal_l):
+            print("Bon appétit !")
+            break
