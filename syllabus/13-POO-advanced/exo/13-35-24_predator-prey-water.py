@@ -1,6 +1,7 @@
 # Lac, proie et prédateur
 # Priorités : capturé > fuir / poursuivre > boire > marcher vers le lac
 # Attributs privés ; seuls les accesseurs utiles sont conservés
+
 import time
 
 
@@ -32,11 +33,11 @@ class Predator:
     __proximity_distance = 50  # distance en dessous de laquelle le prédateur voit la proie
     __catch_distance = 1  # distance en dessous de laquelle il a rejoint la proie
 
-    def __init__(self, pos):
+    def __init__(self, pos, water):
         self.__position = pos
         self.__state = "starting"
         self.prey = None
-        self.water = None
+        self.water = water
 
     def __str__(self):
         return f"{self.__name} : {self.__position} - {self.__state}"
@@ -60,13 +61,13 @@ class Predator:
     def prey(self, v):
         self.__prey = v
 
-    @property
-    def water(self):
-        return self.__water
-
-    @water.setter
-    def water(self, v):
-        self.__water = v
+    # @property
+    # def water(self):
+    #     return self.__water
+    #
+    # @water.setter
+    # def water(self, v):
+    #     self.__water = v
 
     def __move_towards(self, target, step):
         # avance vers target sans jamais la dépasser
@@ -98,11 +99,11 @@ class Prey:
     __flee_speed = 4  # vitesse quand elle fuit le prédateur
     __proximity_distance = 25  # distance en dessous de laquelle la proie voit le prédateur
 
-    def __init__(self, pos):
+    def __init__(self, pos, water):
         self.__position = pos
         self.__state = "starting"
         self.predator = None
-        self.water = None
+        self.water = water
 
     def __str__(self):
         return f"{self.__name} : {self.__position} - {self.__state}"
@@ -119,13 +120,13 @@ class Prey:
     def predator(self, v):
         self.__predator = v
 
-    @property
-    def water(self):
-        return self.__water
+    # @property
+    # def water(self):
+    #     return self.__water
 
-    @water.setter
-    def water(self, v):
-        self.__water = v
+    # @water.setter
+    # def water(self, v):
+    #     self.__water = v
 
     def __move_towards(self, target, step):
         # avance vers target sans jamais la dépasser
@@ -155,13 +156,13 @@ class Prey:
 
 
 if __name__ == "__main__":
-    lion = Predator(0)  # position 0
-    buffle = Prey(100)  # position 100
+    # Pour éviter de développer des accessurs, on passe Water à Predator et Prey
+    # en argument, à la création de l'objet.
     lac = Water(150)  # position 150
+    lion = Predator(0, lac)  # position 0
+    buffle = Prey(100, lac)  # position 100
     lion.prey = buffle
-    lion.water = lac
     buffle.predator = lion
-    buffle.water = lac
 
     animal_l = [lion, buffle]
     while True:
