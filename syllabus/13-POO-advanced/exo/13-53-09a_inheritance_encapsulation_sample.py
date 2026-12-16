@@ -10,6 +10,7 @@ class Compte:
 	def get_codedacces(self):
 		return self.__codedacces
 
+
 class CompteCourant(Compte):
 	_type = "Courant"
 	frais_retrait = 1
