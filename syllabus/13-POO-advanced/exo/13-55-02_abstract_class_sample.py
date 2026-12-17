@@ -4,48 +4,51 @@ from abc import ABC, abstractmethod
 
 
 class Polygon(ABC):
-	@property
-	@abstractmethod
-	def name(self):
-		return "polygon"
+    @property
+    @abstractmethod
+    def name(self):
+        return "polygon"
 
-	@abstractmethod
-	def number_of_sides(self):
-		pass
+    @abstractmethod
+    def number_of_sides(self):
+        pass
 
 
 class Triangle(Polygon):
 
-	@property
-	def name(self):
-		return "triangle"
+    @property
+    def name(self):
+        return "triangle"
 
-	# overriding abstract method
-	def number_of_sides(self):
-		print(self.name + " : I have 3 sides")
+    # overriding abstract method
+    def number_of_sides(self):
+        print(self.name + " : I have 3 sides")
 
 
 class Pentagon(Polygon):
 
-	@property
-	def name(self):
-		return "pentagon"
+    @property
+    def name(self):
+        return "pentagon"
 
-	# overriding abstract method
-	def number_of_sides(self):
-		print(self.name + " : I have 5 sides")
+    # overriding abstract method
+    def number_of_sides(self):
+        print(self.name + " : I have 5 sides")
 
 
 # Driver code
-try:
-	R = Triangle()
-	R.number_of_sides()
+if __name__ == "__main__":
+    try:
+        T = Triangle()
+        R = Pentagon()
+        P = Polygon()
 
-	R = Pentagon()
-	R.number_of_sides()
+        # T.number_of_sides()
+        # R.number_of_sides()
+        # P.number_of_sides()  # error, why ?
 
-	P = Polygon()
-	P.number_of_sides()  # error, why ?
+    except Exception as err:
+        print("ERROR : " + str(err))
 
-except Exception as err:
-	print("ERROR : " + str(err))
+    for o in (T, R):
+        o.number_of_sides()
